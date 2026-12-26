@@ -259,7 +259,9 @@ def cli():
         2. Run "doitlive play session.sh".
         3. Type like a madman.
 
-    Press Ctrl-C at any time to exit a session.
+    At the prompt, press Ctrl-C or Esc to exit a session. On shells with job
+    control, press Ctrl-Z to suspend playback and run "fg" to resume it.
+    Press Tab to enter or leave live typing (stealth mode).
     To see a demo session, run "doitlive demo".
 
     You can use --help to get help with subcommands.
@@ -378,7 +380,8 @@ PROMPT_OPTION = click.option(
     metavar="<prompt_theme>",
     default="default",
     type=click.Choice(THEMES.keys()),
-    help="Prompt theme.",
+    help="Built-in prompt theme (see 'doitlive themes --preview'). "
+    "Custom templates use the '#doitlive prompt:' session directive.",
     show_default=True,
 )
 
