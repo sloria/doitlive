@@ -65,6 +65,18 @@ Examples
     # Use zsh
     $ doitlive play session.sh --shell /bin/zsh
 
+Playback controls
+-----------------
+
+While typing a prepared command at the prompt, use these keyboard shortcuts:
+
+* **Ctrl-C** or **Esc** ends the session. Ctrl-C during a running shell
+  command interrupts that command instead.
+* **Ctrl-Z** suspends the session on systems and shells with job control.
+  At your regular shell prompt, run ``fg`` to resume playback. The prepared
+  command you were typing reappears up to the same character.
+* **Ctrl-L** clears the terminal and restarts typing the current command.
+
 Stealth mode
 ------------
 
@@ -98,6 +110,9 @@ doitlive comes with many prompt themes. To use a theme:
 You can also change a session's theme by using a comment directive (see :ref:`Comment magic <comment_magic>` below).
 
 To view a list of available themes, run ``doitlive themes`` or ``doitlive themes --preview``.
+The ``-p`` option accepts a built-in theme name; to design a custom prompt,
+add a ``#doitlive prompt:`` directive to your session file using the
+:ref:`template variables and styles <comment_magic>` described below.
 
 
 .. _comment_magic:

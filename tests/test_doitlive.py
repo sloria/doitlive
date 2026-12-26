@@ -234,6 +234,19 @@ def test_version(runner):
     assert result.output == result2.output
 
 
+def test_help_documents_playback_controls_and_themes(runner):
+    result = runner.invoke(cli, ["--help"])
+    assert result.exit_code == 0
+    assert "Ctrl-C" in result.output
+    assert "Ctrl-Z" in result.output
+    assert '"fg"' in result.output
+
+    result = runner.invoke(cli, ["play", "--help"])
+    assert result.exit_code == 0
+    assert "doitlive themes --preview" in " ".join(result.output.split())
+    assert "#doitlive prompt:" in " ".join(result.output.split())
+
+
 def test_bad_format_prompt():
     with pytest.raises(doitlive.ConfigurationError):
         doitlive.format_prompt("{notfound}")
