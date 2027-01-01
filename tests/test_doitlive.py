@@ -128,6 +128,29 @@ class TestPlayer:
         assert "command not found" not in result.output
         assert "bad pattern" not in result.output
 
+    def test_tab_editing_mode_strips_escape_sequence_from_chunk(
+        self, runner, monkeypatch
+    ):
+        import doitlive.keyboard as keyboard
+
+        chunks = iter(
+            [
+                "e",
+                keyboard.TAB,
+                "\x1b[Aecho $((6*7))\n",
+                keyboard.TAB,
+                random_string(len('echo "Hello"')),
+                "\n",
+                "\n",
+            ]
+        )
+        monkeypatch.setattr(keyboard, "getchar", lambda: next(chunks))
+
+        result = run_session(runner, "basic.session", "")
+
+        assert result.exit_code == 0
+        assert "42" in result.output
+
     def test_pwd(self, runner):
         user_input = random_string(3)
         result = run_session(runner, "pwd.session", user_input)
@@ -462,3 +485,27 @@ class TestRecorder:
                 content = fp.read()
                 assert "```python\n" in content
                 assert 'print("hello")\n' in content
+
+
+def test_read_chunk_reads_terminal_bytes(monkeypatch):
+    import doitlive.keyboard as keyboard
+
+    read_fd, write_fd = os.pipe()
+    os.write(write_fd, b"echo hi\n")
+    os.close(write_fd)
+
+    class FakeStdin:
+        encoding = "utf-8"
+
+        def isatty(self):
+            return True
+
+        def fileno(self):
+            return read_fd
+
+    monkeypatch.setattr(keyboard, "_decoder", None)
+    monkeypatch.setattr(keyboard.sys, "stdin", FakeStdin())
+    try:
+        assert keyboard._read_chunk() == "echo hi\n"
+    finally:
+        os.close(read_fd)
