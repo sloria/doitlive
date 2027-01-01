@@ -97,7 +97,7 @@ class SessionState(dict):
 
     def _remove_var(self, key, variable):
         for each in self[key]:
-            value, cmd = each.split("=")
+            value, cmd = each.split("=", 1)
             if variable == value.strip():
                 self[key].remove(each)
                 return True
