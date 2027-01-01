@@ -69,7 +69,8 @@ Stealth mode
 ------------
 
 Hit the TAB key to enter "stealth mode." While in stealth mode, you can
-enter commands normally. Hit TAB again to exit stealth mode.
+enter commands normally. Pasted text is read in full, and terminal escape
+sequences such as arrow keys are ignored. Hit TAB again to exit stealth mode.
 
 Using the recorder
 ------------------

@@ -1,7 +1,11 @@
+import codecs
 import os
+import re
 import shlex
 import signal
 import subprocess
+import sys
+from collections import deque
 from tempfile import NamedTemporaryFile
 
 import click
@@ -20,16 +24,58 @@ CTRLZ = "\x1a"
 TAB = "\x09"
 RETURNS = {"\r", "\n"}
 
+# Terminal escape sequences, such as the up-arrow key ("\x1b[A").
+ESCAPE_SEQUENCE_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|O[@-~])")
+
+_input_buffer = deque()
+_decoder = None
+
+
+def _read_chunk():
+    """Read the next chunk of characters from the terminal.
+
+    ``click.getchar`` re-enters raw mode on every call, and ``tty.setraw``
+    flushes unread input by default, so pasted text beyond the first 32-byte
+    read gets dropped. When stdin is a real terminal (and the caller holds
+    ``raw_mode``), read available bytes directly instead. Otherwise fall back
+    to ``click.getchar`` (used by tests and non-tty input).
+    """
+    global _decoder
+    if os.name == "posix" and sys.stdin.isatty():
+        if _decoder is None:
+            encoding = getattr(sys.stdin, "encoding", None) or "utf-8"
+            _decoder = codecs.getincrementaldecoder(encoding)("replace")
+        return _decoder.decode(os.read(sys.stdin.fileno(), 1024))
+    return getchar()
+
+
+def _read_char():
+    """Read a single character from the terminal.
+
+    A read can produce multiple characters at once (e.g. when text is pasted,
+    or when the terminal sends an escape sequence). Buffer any extra
+    characters so callers always deal with one character at a time. Terminal
+    escape sequences are ignored; a lone ESC is still returned so it keeps its
+    abort meaning.
+    """
+    while not _input_buffer:
+        chunk = _read_chunk()
+        if not chunk:
+            return ""
+        _input_buffer.extend(ESCAPE_SEQUENCE_RE.sub("", chunk))
+    return _input_buffer.popleft()
+
 
 def wait_for(chars):
-    while True:
-        in_char = getchar()
-        if in_char in {ESC, CTRLC}:
-            echo(carriage_return=True)
-            raise click.Abort()
-        if in_char in chars:
-            echo()
-            return in_char
+    with raw_mode():
+        while True:
+            in_char = _read_char()
+            if in_char in {ESC, CTRLC}:
+                echo(carriage_return=True)
+                raise click.Abort()
+            if in_char in chars:
+                echo()
+                return in_char
 
 
 def magictype(text, prompt_template="default", speed=1):
@@ -42,7 +88,7 @@ def magictype(text, prompt_template="default", speed=1):
     with raw_mode():
         while True:
             char = text[cursor_position : cursor_position + speed]
-            in_char = getchar()
+            in_char = _read_char()
             if in_char in {ESC, CTRLC}:
                 echo(carriage_return=True)
                 raise click.Abort()
@@ -152,7 +198,7 @@ def regulartype(prompt_template="default"):
     cursor_position = 0
     with raw_mode():
         while True:
-            in_char = getchar()
+            in_char = _read_char()
             if in_char in {ESC, CTRLC}:
                 echo(carriage_return=True)
                 raise click.Abort()
