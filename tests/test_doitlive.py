@@ -287,6 +287,20 @@ class TestSessionState:
         state.remove_envvar("EDITOR")
         assert "EDITOR=vim" not in state["envvars"]
 
+    def test_remove_alias_with_equals_in_command(self, state):
+        state.add_alias('ls="ls --color=auto"')
+        state.remove_alias("ls")
+        assert state["aliases"] == []
+
+    def test_remove_envvar_with_equals_in_value(self, state):
+        url = "URL=https://example.org/?page=2"
+        state.add_envvar(url)
+        state.add_envvar("EDITOR=vim")
+        state.remove_envvar("EDITOR")
+        assert state["envvars"] == [url]
+        state.remove_envvar("URL")
+        assert state["envvars"] == []
+
     def test_add_alias(self):
         state = doitlive.SessionState("/bin/zsh", "default", speed=1)
         assert len(state["aliases"]) == 0
